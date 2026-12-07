@@ -360,17 +360,20 @@ export const itemToSong = (i: PlaylistItemView): Song | null =>
  * Shrinks a picked photo in the browser before upload: centered square, at most 1000px,
  * JPEG re-compressed until it is under ~1MB. The server checks and re-encodes it again.
  */
-export async function prepareCover(file: File): Promise<Blob> {
+export async function prepareCover(file: File, crop?: { x: number; y: number; side: number }): Promise<Blob> {
   const bitmap = await createImageBitmap(file).catch(() => {
     throw new ApiError(400, "사진을 읽을 수 없어요");
   });
-  const side = Math.min(bitmap.width, bitmap.height);
+  // The square picked in the cropper, or the middle of the photo.
+  const side = Math.round(Math.min(crop?.side ?? Infinity, bitmap.width, bitmap.height));
+  const sx = crop ? Math.min(Math.round(crop.x), bitmap.width - side) : (bitmap.width - side) / 2;
+  const sy = crop ? Math.min(Math.round(crop.y), bitmap.height - side) : (bitmap.height - side) / 2;
   const size = Math.min(side, 1000);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
   bitmap.close();
   for (const q of [0.88, 0.8, 0.7, 0.6, 0.5]) {
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));

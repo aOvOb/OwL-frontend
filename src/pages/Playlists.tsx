@@ -7,6 +7,7 @@ import { PlaylistThumb, useSheets } from "../sheets";
 import { SORT_LABEL, sortActions, sortItems, useSort } from "../sort";
 import { matches } from "../filter";
 import { Windowed } from "../windowed";
+import { CoverCropper, type Crop } from "../cropper";
 
 /** Reloads when any screen adds to or changes a playlist. */
 function usePlaylistsChanged(reload: () => void) {
@@ -230,6 +231,7 @@ export function MyPlaylistPage() {
   const { data, error, reload } = useLoad(() => api.myPlaylist(id), [id]);
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
 
   // Songs still downloading: refresh until they become playable.
   const pending = data?.items.some((i) => i.downloading) ?? false;
@@ -253,11 +255,17 @@ export function MyPlaylistPage() {
     window.dispatchEvent(new Event("owl:playlists-changed"));
   };
 
-  const pickCover = async (file?: File) => {
-    if (!file || !data) return;
+  // A picked photo first opens the cropper; the chosen square is uploaded.
+  const pickCover = (file?: File) => {
+    if (file && data) setCropFile(file);
+    if (fileInput.current) fileInput.current.value = "";
+  };
+  const uploadCover = async (file: File, crop: Crop) => {
+    if (!data) return;
+    setCropFile(null);
     setUploading(true);
     try {
-      const jpeg = await prepareCover(file);
+      const jpeg = await prepareCover(file, crop);
       await api.setPlaylistCover(data.id, jpeg);
       sheets.toast("사진을 바꿨어요");
       changed();
@@ -325,6 +333,7 @@ export function MyPlaylistPage() {
       }
     >
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => pickCover(e.target.files?.[0])} />
+      {cropFile && <CoverCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={(c) => uploadCover(cropFile, c)} />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!data && !error && <Loading />}
       {data && (

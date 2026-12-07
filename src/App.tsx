@@ -6,6 +6,7 @@ import { useOnline } from "./offline";
 const LAST_USER = "owl.lastUser";
 import { Loading, MiniPlayer, NowPlaying, TabBar, Toaster, toast } from "./components";
 import { AddSongsPage, MyPlaylistPage } from "./pages/Playlists";
+import { ImportPage } from "./pages/Import";
 import { InstallBanner, InstallGuide, useGuideOpen } from "./install";
 import { SheetProvider } from "./sheets";
 import { ChartPage, ChartsIndex } from "./pages/Charts";
@@ -107,6 +108,7 @@ function Shell({ onLogout, startedOffline }: { onLogout: () => void; startedOffl
           <Route path="/artists/all" element={<AllArtistsPage />} />
           <Route path="/my/:id" element={<MyPlaylistPage />} />
           <Route path="/my/:id/add" element={<AddSongsPage />} />
+          <Route path="/import" element={<ImportPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Routed>

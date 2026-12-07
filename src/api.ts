@@ -186,6 +186,19 @@ export type ItemInput = {
   thumbnail?: string | null;
 };
 
+/** A playlist import (Apple Music or YouTube Music link): each song and the YouTube Music song found for it. */
+export type ImportMatch = ItemInput & { videoId: string; standin?: string | null };
+export type ImportJob = {
+  id: string;
+  source: "apple" | "youtube";
+  name: string;
+  artwork?: string | null;
+  status: "running" | "done";
+  done: number;
+  error?: string | null;
+  items: { title: string; artist: string; album?: string | null; duration?: number | null; match: ImportMatch | null }[];
+};
+
 export type PlaylistSummary = { id: string; name: string; count: number; cover: boolean; updatedAt: number; thumbnails: string[] };
 export type PlaylistItemView = ItemInput & { index: number; downloading: boolean; addedAt: number };
 export type MyPlaylist = { id: string; name: string; cover: boolean; updatedAt: number; items: PlaylistItemView[] };
@@ -300,6 +313,8 @@ export const api = {
   prefs: () => request<Prefs>("/my/prefs"),
   savePrefs: (p: Prefs) => request<Prefs>("/my/prefs", { method: "PUT", body: JSON.stringify(p) }),
 
+  importStart: (url: string) => request<ImportJob>("/import", { method: "POST", body: JSON.stringify({ url }) }),
+  importJob: (id: string) => request<ImportJob>(`/import/${enc(id)}`),
   myPlaylists: () => request<PlaylistSummary[]>("/my/playlists"),
   myPlaylist: (id: string) => request<MyPlaylist>(`/my/playlists/${enc(id)}`),
   createPlaylist: (name: string, items: ItemInput[] = []) =>

@@ -38,6 +38,21 @@ export function NewPlaylistRow() {
   );
 }
 
+/** Opens the playlist import (Apple Music, YouTube Music links). */
+export function ImportPlaylistRow() {
+  return (
+    <Link className="row" to="/import">
+      <span className="pl-thumb plus">
+        <IconDownload size={20} />
+      </span>
+      <div className="row-text">
+        <div className="row-title accent-text">재생목록 가져오기</div>
+        <div className="row-sub">Apple Music, YouTube Music</div>
+      </div>
+    </Link>
+  );
+}
+
 export function MyPlaylistsList({ q = "" }: { q?: string }) {
   const { data, error, reload } = useLoad(() => api.myPlaylists(), []);
   usePlaylistsChanged(reload);
@@ -47,6 +62,7 @@ export function MyPlaylistsList({ q = "" }: { q?: string }) {
   return (
     <div className="list">
       {!q && <NewPlaylistRow />}
+      {!q && <ImportPlaylistRow />}
       {q && shown.length === 0 && <p className="empty small">찾는 재생목록이 없어요</p>}
       {shown.map((pl) => (
         <Link key={pl.id} to={`/my/${pl.id}`} className="row">

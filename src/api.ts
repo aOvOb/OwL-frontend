@@ -51,6 +51,8 @@ export type YtSong = {
   duration?: number | null;
   thumbnail?: string | null;
   songId?: string | null;
+  /** YouTube Music play count (search results only). */
+  plays?: number | null;
   downloading?: boolean;
   /** The server's download queue state: queued, sent, retrying, failed, done (charts only). */
   dl?: string | null;

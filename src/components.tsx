@@ -365,6 +365,10 @@ export async function saveToDevice(items: ItemInput[]) {
  * A YouTube Music song from a chart or search: plays if it is in the library,
  * otherwise offers a download button (and shows progress while Yubal works on it).
  */
+/** 530000000 -> "5.3억", 12340000 -> "1234만", 9800 -> "9,800". */
+const playCount = (n: number) =>
+  n >= 1e8 ? `${+(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${Math.round(n / 1e4)}만` : n.toLocaleString("ko-KR");
+
 export function YtRow({ item, playable, onDownloaded, extraActions = [] }: {
   item: YtSong;
   playable: Song[];
@@ -418,7 +422,10 @@ export function YtRow({ item, playable, onDownloaded, extraActions = [] }: {
       </div>
       <div className="row-text">
         <div className="row-title">{item.title}</div>
-        <div className="row-sub">{item.artist}</div>
+        <div className="row-sub">
+          {item.artist}
+          {item.plays ? `, 재생 ${playCount(item.plays)}회` : ""}
+        </div>
       </div>
       <div className="row-action" onClick={(e) => e.stopPropagation()}>
         {/* ⊕ adds a song that is not on the server (the row stays dim until it arrives);

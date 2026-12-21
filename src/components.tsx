@@ -513,6 +513,31 @@ export function NowPlaying({ open, onClose }: { open: boolean; onClose: () => vo
   const cur = p.current;
   const art = cur ? coverUrl(cur.coverArt ?? cur.id, 900) : undefined;
   const t = drag ?? p.time;
+  // Album line and links to the album and artist pages. A song played from a chart or a
+  // playlist may come without album/artist ids; they are read once from the library for that song.
+  const nav = useNavigate();
+  const [detail, setDetail] = useState<Song | null>(null);
+  const curId = cur?.id;
+  const needsDetail = !!cur && (!cur.album || !cur.albumId || !cur.artistId);
+  useEffect(() => {
+    setDetail(null);
+    if (!curId || !needsDetail) return;
+    let alive = true;
+    api
+      .song(curId)
+      .then((s) => alive && setDetail(s))
+      .catch(() => {}); // offline: the names stay, without links
+    return () => {
+      alive = false;
+    };
+  }, [curId, needsDetail]);
+  const album = cur?.album || detail?.album;
+  const albumId = cur?.albumId || detail?.albumId;
+  const artistId = cur?.artistId || detail?.artistId;
+  const go = (path: string) => {
+    onClose();
+    nav(path);
+  };
 
   return (
     <div
@@ -572,7 +597,21 @@ export function NowPlaying({ open, onClose }: { open: boolean; onClose: () => vo
         {view !== "lyrics" && (
           <div className="np-info">
             <div className="np-title">{cur?.title ?? "재생 중인 곡 없음"}</div>
-            <div className="np-artist">{cur?.artist}</div>
+            {artistId ? (
+              <button className="np-artist np-link" onClick={() => go(`/artist/${encodeURIComponent(artistId)}`)}>
+                {cur?.artist}
+              </button>
+            ) : (
+              <div className="np-artist">{cur?.artist}</div>
+            )}
+            {album &&
+              (albumId ? (
+                <button className="np-album np-link" onClick={() => go(`/album/${encodeURIComponent(albumId)}`)}>
+                  {album}
+                </button>
+              ) : (
+                <div className="np-album">{album}</div>
+              ))}
           </div>
         )}
         <div className="np-seek">

@@ -8,7 +8,7 @@
 // Songs not on the server yet are queued for a server download first ("pending") and saved to the
 // device once the server has them (checked when the app opens and every few minutes).
 import { useSyncExternalStore } from "react";
-import { api, coverUrl, streamUrl, type ItemInput, type Song } from "./api";
+import { api, coverUrl, streamUrl, type Album, type Artist, type ItemInput, type Song } from "./api";
 
 const CACHE = "owl-offline";
 const INDEX_URL = "/__owl/offline-index.json";
@@ -89,6 +89,36 @@ async function writeIndex() {
 
 export const isSaved = (id?: string | null) => !!id && !!index.songs[id];
 export const savedSongs = () => Object.values(index.songs);
+/** A song's details as saved on this device (album and artist ids for the now playing screen offline). */
+export const savedSong = (id?: string | null): Song | undefined => (id ? index.songs[id]?.song : undefined);
+
+/** An album made from the songs saved on this device, for when the server cannot be reached. */
+export function offlineAlbum(id: string): Album | null {
+  const songs = savedSongs()
+    .map((s) => s.song)
+    .filter((s) => s.albumId === id)
+    .sort((a, b) => (a.track ?? 0) - (b.track ?? 0));
+  if (!songs.length) return null;
+  const f = songs[0];
+  return {
+    id, name: f.album, artist: f.artist, artistId: f.artistId, coverArt: f.coverArt, year: f.year,
+    songCount: songs.length, duration: songs.reduce((n, s) => n + (s.duration ?? 0), 0), song: songs, offline: true,
+  };
+}
+
+/** An artist with the albums of the songs saved on this device, for when the server cannot be reached. */
+export function offlineArtist(id: string): Artist | null {
+  const songs = savedSongs()
+    .map((s) => s.song)
+    .filter((s) => s.artistId === id);
+  if (!songs.length) return null;
+  const albums = new Map<string, Album>();
+  for (const s of songs) {
+    if (!s.albumId || albums.has(s.albumId)) continue;
+    albums.set(s.albumId, { id: s.albumId, name: s.album, artist: s.artist, coverArt: s.coverArt, year: s.year });
+  }
+  return { id, name: songs[0].artist, album: [...albums.values()], offline: true };
+}
 
 export type OfflineView = {
   songs: SavedSong[];

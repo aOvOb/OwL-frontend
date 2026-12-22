@@ -11,6 +11,7 @@ import { Windowed } from "../windowed";
 import { Downloads } from "./Downloads";
 import { FilterBar, matches, refreshAliases } from "../filter";
 import { OfflineSongs } from "./Offline";
+import { offlineAlbum, offlineArtist } from "../offline";
 import { MyPlaylistsList } from "./Playlists";
 
 type Tab = "playlists" | "albums" | "artists" | "offline" | "downloads";
@@ -281,13 +282,15 @@ export function PlaylistPage() {
 export function AlbumPage() {
   const { id = "" } = useParams();
   const sheets = useSheets();
-  const { data, error, reload } = useLoad(() => api.album(id), [id]);
+  // Without the server (offline), the album is made from the songs saved on this device
+  const { data, error, reload } = useLoad(() => api.album(id).catch((e) => offlineAlbum(id) ?? Promise.reject(e)), [id]);
   const saved = useSaved();
   const local = data?.song ?? [];
+  const off = !!data?.offline;
   // The album's other songs on YouTube Music (not downloaded yet), looked up after the page shows
   const artist = data?.artist ?? "";
   const name = data?.name ?? "";
-  const yt = useLoad(() => (artist && name ? api.ytAlbum(artist, name) : Promise.resolve(null)), [artist, name]);
+  const yt = useLoad(() => (artist && name && !off ? api.ytAlbum(artist, name) : Promise.resolve(null)), [artist, name, off]);
   const rows = mergeAlbum(local, yt.data?.tracks ?? []);
   // Play order follows the album: library songs, and album songs the library has under another album.
   const songs = rows.flatMap((r) => {
@@ -330,16 +333,21 @@ export function AlbumPage() {
               {local.length}곡{data.duration ? `, ${formatTime(data.duration)}` : ""}
               {missing.length > 0 && ` · 안 받은 곡 ${missing.length}곡`}
             </p>
+            {off && <p className="detail-meta">오프라인이라 이 기기에 저장한 곡만 보여요</p>}
             <PlayButtons songs={songs} />
-            <SaveToggle
-              saved={!!saved.data?.albums.some((a) => a.id === data.id)}
-              onSave={() => api.saveAlbum(data)}
-              onRemove={() => api.unsaveAlbum(data.id)}
-            />
-            <button className="pill big ghost wide" onClick={() => sheets.addTo(songs.map(songToItem))}>
-              <IconPlus size={18} /> 재생목록에 추가
-            </button>
-            <DeviceSaveButton items={songs.map(songToItem)} name={data.name ?? "앨범"} />
+            {!off && (
+              <>
+                <SaveToggle
+                  saved={!!saved.data?.albums.some((a) => a.id === data.id)}
+                  onSave={() => api.saveAlbum(data)}
+                  onRemove={() => api.unsaveAlbum(data.id)}
+                />
+                <button className="pill big ghost wide" onClick={() => sheets.addTo(songs.map(songToItem))}>
+                  <IconPlus size={18} /> 재생목록에 추가
+                </button>
+                <DeviceSaveButton items={songs.map(songToItem)} name={data.name ?? "앨범"} />
+              </>
+            )}
             {missing.length > 0 && (
               <button
                 className="pill big ghost wide"
@@ -372,7 +380,7 @@ export function AlbumPage() {
               )
             )}
           </div>
-          {!yt.data && !yt.error && local.length > 0 && (
+          {!off && !yt.data && !yt.error && local.length > 0 && (
             <p className="detail-meta album-more">앨범의 다른 곡을 찾는 중…</p>
           )}
         </>
@@ -383,13 +391,15 @@ export function AlbumPage() {
 
 export function ArtistPage() {
   const { id = "" } = useParams();
-  const { data, error, reload } = useLoad(() => api.artist(id), [id]);
+  // Without the server (offline), the albums of the songs saved on this device
+  const { data, error, reload } = useLoad(() => api.artist(id).catch((e) => offlineArtist(id) ?? Promise.reject(e)), [id]);
   const saved = useSaved();
   return (
     <Page title={data?.name ?? ""} back>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!data && !error && <Loading />}
-      {data && (
+      {data?.offline && <p className="detail-meta album-more">오프라인이라 이 기기에 저장한 곡의 앨범만 보여요</p>}
+      {data && !data.offline && (
         <div className="artist-actions">
           <SaveToggle
             saved={!!saved.data?.artists.some((a) => a.id === data.id)}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { api, coverUrl, formatTime, songToItem, ytToItem, ytToSong, type ItemInput, type Song, type YtSong } from "./api";
 import { LyricsView } from "./lyrics";
-import { removeSongs, saveItems, saveSongs, useOffline, useOnline, type OfflineView } from "./offline";
+import { removeSongs, saveItems, saveSongs, savedSong, useOffline, useOnline, type OfflineView } from "./offline";
 import { useSheets, type Action } from "./sheets";
 import {
   IconAddCircle,
@@ -538,9 +538,11 @@ export function NowPlaying({ open, onClose }: { open: boolean; onClose: () => vo
       alive = false;
     };
   }, [curId, needsDetail]);
-  const album = cur?.album || detail?.album;
-  const albumId = cur?.albumId || detail?.albumId;
-  const artistId = cur?.artistId || detail?.artistId;
+  // Offline the server cannot answer; the song's details saved on this device are used instead.
+  const kept = savedSong(curId);
+  const album = cur?.album || detail?.album || kept?.album;
+  const albumId = cur?.albumId || detail?.albumId || kept?.albumId;
+  const artistId = cur?.artistId || detail?.artistId || kept?.artistId;
   const go = (path: string) => {
     onClose();
     nav(path);

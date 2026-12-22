@@ -271,6 +271,8 @@ export const api = {
   /** top=N: only the first N songs per chart (home, chart list); total/have always cover the whole chart. */
   charts: (key?: string, top?: number) =>
     request<Chart[]>(`/charts?${new URLSearchParams({ ...(key ? { key } : {}), ...(top ? { top: String(top) } : {}) })}`),
+  // Phrases for the search box while typing (YouTube's, non-music ones left out)
+  ytSuggest: (q: string) => request<string[]>(`/yt/suggest?q=${enc(q)}`),
   ytSearch: (q: string, page = 0) => request<YtSong[]>(`/yt/search?q=${enc(q)}${page ? `&page=${page}` : ""}`),
   /** Queues one song on the server (title/artist let the queue recognize it once downloaded). */
   download: (item: ItemInput) =>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { api, formatTime, songToItem } from "../api";
-import { Cover, DeviceSaveButton, ErrorBox, Loading, Page, PlayButtons, SongRow, useLoad } from "../components";
+import { mergeAlbum } from "../album";
+import { api, formatTime, songToItem, ytToItem, ytToSong } from "../api";
+import { Cover, DeviceSaveButton, ErrorBox, Loading, Page, PlayButtons, SongRow, YtRow, toast, useLoad } from "../components";
 import { IconCheck, IconChevron, IconPlus, IconSort } from "../icons";
 import { useSheets } from "../sheets";
 import { SORT_LABEL, sortActions, sortItems, useSort, type Sort, type SortKey } from "../sort";
@@ -282,7 +283,32 @@ export function AlbumPage() {
   const sheets = useSheets();
   const { data, error, reload } = useLoad(() => api.album(id), [id]);
   const saved = useSaved();
-  const songs = data?.song ?? [];
+  const local = data?.song ?? [];
+  // The album's other songs on YouTube Music (not downloaded yet), looked up after the page shows
+  const artist = data?.artist ?? "";
+  const name = data?.name ?? "";
+  const yt = useLoad(() => (artist && name ? api.ytAlbum(artist, name) : Promise.resolve(null)), [artist, name]);
+  const rows = mergeAlbum(local, yt.data?.tracks ?? []);
+  // Play order follows the album: library songs, and album songs the library has under another album.
+  const songs = rows.flatMap((r) => {
+    const s = r.kind === "song" ? r.song : ytToSong(r.item);
+    return s ? [s] : [];
+  });
+  const missing = rows.flatMap((r) => (r.kind === "yt" && !r.item.songId && r.item.videoId ? [r.item] : []));
+  const todo = missing.filter((t) => !t.downloading);
+  const [getting, setGetting] = useState(false);
+  const getAll = async () => {
+    setGetting(true);
+    try {
+      const { queued } = await api.downloadMany(todo.map((t) => ytToItem({ ...t, album: t.album ?? name })));
+      toast(queued ? `${queued}곡을 서버에 추가했어요. 다 받으면 재생할 수 있어요` : "이미 받는 중이에요");
+      yt.reload();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setGetting(false);
+    }
+  };
   return (
     <Page title={data?.name ?? ""} back large={false}>
       {error && <ErrorBox message={error} onRetry={reload} />}
@@ -301,7 +327,8 @@ export function AlbumPage() {
             )}
             <p className="detail-meta">
               {data.year ? `${data.year}, ` : ""}
-              {songs.length}곡{data.duration ? `, ${formatTime(data.duration)}` : ""}
+              {local.length}곡{data.duration ? `, ${formatTime(data.duration)}` : ""}
+              {missing.length > 0 && ` · 안 받은 곡 ${missing.length}곡`}
             </p>
             <PlayButtons songs={songs} />
             <SaveToggle
@@ -313,12 +340,41 @@ export function AlbumPage() {
               <IconPlus size={18} /> 재생목록에 추가
             </button>
             <DeviceSaveButton items={songs.map(songToItem)} name={data.name ?? "앨범"} />
+            {missing.length > 0 && (
+              <button
+                className="pill big ghost wide"
+                disabled={getting || todo.length === 0}
+                onClick={getAll}
+              >
+                <IconPlus size={18} /> {todo.length === 0 ? "안 받은 곡을 서버에서 받는 중" : `안 받은 곡 모두 서버에 추가 (${todo.length})`}
+              </button>
+            )}
           </div>
           <div className="list">
-            {songs.map((s, i) => (
-              <SongRow key={s.id} song={s} list={songs} index={i} showCover={false} number={s.track ?? i + 1} />
-            ))}
+            {rows.map((r) =>
+              r.kind === "song" ? (
+                <SongRow
+                  key={r.song.id}
+                  song={r.song}
+                  list={songs}
+                  index={songs.findIndex((s) => s.id === r.song.id)}
+                  showCover={false}
+                  number={r.number}
+                />
+              ) : (
+                <YtRow
+                  key={`yt-${r.item.index}-${r.item.videoId}`}
+                  item={{ ...r.item, album: r.item.album ?? name }}
+                  playable={songs}
+                  number={r.number}
+                  onDownloaded={() => yt.reload()}
+                />
+              )
+            )}
           </div>
+          {!yt.data && !yt.error && local.length > 0 && (
+            <p className="detail-meta album-more">앨범의 다른 곡을 찾는 중…</p>
+          )}
         </>
       )}
     </Page>

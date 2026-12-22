@@ -605,3 +605,8 @@ body.desk-mini .install { display: none; }
 .crop-box img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .crop-help { color: var(--muted); font-size: 14px; margin: 0; }
 .crop-zoom { width: min(100%, 320px); accent-color: var(--accent); }
+/* under an album's list while its other songs are looked up on YouTube Music */
+.album-more {
+  text-align: center;
+  padding: 12px 16px 24px;
+}

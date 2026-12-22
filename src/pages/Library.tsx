@@ -74,7 +74,7 @@ function VersionLine() {
 
 /** This account's saved albums and artists; reloads when any screen changes them. */
 export function useSaved() {
-  const state = useLoad(() => api.myLibrary(), []);
+  const state = useLoad(() => api.myLibrary(), [], "my-library");
   const { reload } = state;
   useEffect(() => {
     window.addEventListener("owl:library-changed", reload);
@@ -168,7 +168,7 @@ function Artists({ q }: { q: string }) {
 
 /** Every album on the server. */
 export function AllAlbumsPage() {
-  const { data, error, reload } = useLoad(() => api.albums("alphabeticalByName", 500), []);
+  const { data, error, reload } = useLoad(() => api.albums("alphabeticalByName", 500), [], "albums");
   return (
     <Page title="서버의 모든 앨범" back large={false}>
       {error && <ErrorBox message={error} onRetry={reload} />}
@@ -192,7 +192,7 @@ export function AllAlbumsPage() {
 
 /** Every artist on the server. */
 export function AllArtistsPage() {
-  const { data, error, reload } = useLoad(() => api.artists(), []);
+  const { data, error, reload } = useLoad(() => api.artists(), [], "artists");
   return (
     <Page title="서버의 모든 아티스트" back large={false}>
       {error && <ErrorBox message={error} onRetry={reload} />}

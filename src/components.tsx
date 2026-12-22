@@ -30,15 +30,72 @@ import { FloatButton } from "./desk";
 
 // ---------- data loading ----------
 
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
+// What each screen loaded last, so going back to it shows that at once while it refreshes
+// (stale-while-revalidate). Keyed by the loader's code and its deps; the 150 latest are kept.
+const LOADED = new Map<string, unknown>();
+const remember = (key: string, value: unknown) => {
+  LOADED.delete(key);
+  LOADED.set(key, value);
+  if (LOADED.size > 150) LOADED.delete(LOADED.keys().next().value as string);
+};
+
+// A few lists (my playlists, library, home) are also kept on the device, so they show at once
+// even right after the app was closed. Only small summaries go here; cleared on logout.
+const KEPT = "owl.kept.";
+const keptRead = (name?: string): unknown => {
+  if (!name) return undefined;
+  try {
+    const raw = localStorage.getItem(KEPT + name);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const keptWrite = (name: string, value: unknown) => {
+  try {
+    localStorage.setItem(KEPT + name, JSON.stringify(value));
+  } catch {
+    // full or unavailable: the memory copy still works
+  }
+};
+export const forgetKept = () => {
+  LOADED.clear();
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(KEPT)) localStorage.removeItem(k);
+  } catch {
+    // ignore
+  }
+};
+
+/** Loads data for a screen; `keep` names a small result to also keep on the device across restarts. */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], keep?: string) {
+  let key = "";
+  try {
+    key = load.toString() + "|" + JSON.stringify(deps);
+  } catch {
+    key = "";
+  }
+  const cached = (): T | null => {
+    if (key && LOADED.has(key)) return LOADED.get(key) as T;
+    const kept = keptRead(keep);
+    if (kept !== undefined && key) remember(key, kept);
+    return (kept as T | undefined) ?? null;
+  };
+  const [data, setData] = useState<T | null>(cached);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
     setError(null);
+    const c = cached();
+    if (c !== null) setData(c);
     load()
-      .then((d) => alive && setData(d))
+      .then((d) => {
+        if (!alive) return;
+        if (key) remember(key, d);
+        if (keep) keptWrite(keep, d);
+        setData(d);
+      })
       .catch((e) => alive && setError(e.message ?? "불러오지 못했습니다"));
     return () => {
       alive = false;

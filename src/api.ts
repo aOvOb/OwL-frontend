@@ -23,6 +23,8 @@ export type Album = {
   duration?: number;
   year?: number;
   song?: Song[];
+  /** Made on the device from saved songs (the server could not be reached) */
+  offline?: boolean;
 };
 
 export type Playlist = {
@@ -36,7 +38,7 @@ export type Playlist = {
   entry?: Song[];
 };
 
-export type Artist = { id: string; name?: string; albumCount?: number; coverArt?: string; album?: Album[] };
+export type Artist = { id: string; name?: string; albumCount?: number; coverArt?: string; album?: Album[]; offline?: boolean };
 
 export type Home = { charts: Playlist[]; playlists: Playlist[]; recentAlbums: Album[] };
 

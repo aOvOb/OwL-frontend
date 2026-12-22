@@ -80,7 +80,7 @@ export function useChartOrder() {
 const LONG_PRESS_MS = 450;
 
 export function ChartsIndex() {
-  const { data, error, reload } = useLoad(() => api.charts(undefined, 3), []);
+  const { data, error, reload } = useLoad(() => api.charts(undefined, 3), [], "charts");
   const { order, save } = useChartOrder();
   const [list, setList] = useState<string[]>(order);
   const [drag, setDrag] = useState<{ key: string; dy: number } | null>(null);

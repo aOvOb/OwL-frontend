@@ -55,7 +55,7 @@ export function ImportPlaylistRow() {
 }
 
 export function MyPlaylistsList({ q = "" }: { q?: string }) {
-  const { data, error, reload } = useLoad(() => api.myPlaylists(), []);
+  const { data, error, reload } = useLoad(() => api.myPlaylists(), [], "my-playlists");
   usePlaylistsChanged(reload);
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return <Loading />;
@@ -81,7 +81,7 @@ export function MyPlaylistsList({ q = "" }: { q?: string }) {
 }
 
 export function MyPlaylistsShelf() {
-  const { data, reload } = useLoad(() => api.myPlaylists(), []);
+  const { data, reload } = useLoad(() => api.myPlaylists(), [], "my-playlists");
   usePlaylistsChanged(reload);
   if (!data || data.length === 0) return null;
   return (

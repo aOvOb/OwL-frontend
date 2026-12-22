@@ -7,8 +7,8 @@ import { ChartTile, useChartOrder } from "./Charts";
 import { MyPlaylistsShelf } from "./Playlists";
 
 export default function Home({ onLogout }: { onLogout: () => void }) {
-  const { data, error, reload } = useLoad(() => api.albums("newest", 20), []);
-  const charts = useLoad(() => api.charts(undefined, 1), []);
+  const { data, error, reload } = useLoad(() => api.albums("newest", 20), [], "home-albums");
+  const charts = useLoad(() => api.charts(undefined, 1), [], "home-charts");
   const chartOrder = useChartOrder();
   const p = usePlayer();
 

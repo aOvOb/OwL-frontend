@@ -4,7 +4,7 @@ import { api, ApiError } from "./api";
 import { useOnline } from "./offline";
 
 const LAST_USER = "owl.lastUser";
-import { Loading, MiniPlayer, NowPlaying, TabBar, Toaster, toast } from "./components";
+import { forgetKept, Loading, MiniPlayer, NowPlaying, TabBar, Toaster, toast } from "./components";
 import { AddSongsPage, MyPlaylistPage } from "./pages/Playlists";
 import { ImportPage } from "./pages/Import";
 import { InstallBanner, InstallGuide, useGuideOpen } from "./install";
@@ -158,6 +158,7 @@ export default function App() {
 
   const logout = async () => {
     await api.logout().catch(() => {});
+    forgetKept();
     setUser(null);
   };
 

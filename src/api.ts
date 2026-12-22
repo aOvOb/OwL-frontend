@@ -260,6 +260,9 @@ export const api = {
   artists: () => request<Artist[]>("/artists"),
   artist: (id: string) => request<Artist>(`/artists/${enc(id)}`),
   search: (q: string) => request<SearchResult>(`/search?q=${enc(q)}`),
+  // The album's songs on YouTube Music, downloaded or not (empty tracks when no album matches)
+  ytAlbum: (artist: string, album: string) =>
+    request<import("./album").YtAlbum>(`/yt/album?artist=${enc(artist)}&album=${enc(album)}`),
   song: (id: string) => request<Song | null>(`/songs/${enc(id)}`),
   randomSongs: (size = 50) => request<Song[]>(`/songs/random?size=${size}`),
   recentSongs: (size = 50) => request<Song[]>(`/songs/recent?size=${size}`),

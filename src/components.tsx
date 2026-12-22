@@ -426,11 +426,13 @@ export async function saveToDevice(items: ItemInput[]) {
 const playCount = (n: number) =>
   n >= 1e8 ? `${+(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${Math.round(n / 1e4)}만` : n.toLocaleString("ko-KR");
 
-export function YtRow({ item, playable, onDownloaded, extraActions = [] }: {
+export function YtRow({ item, playable, onDownloaded, extraActions = [], number }: {
   item: YtSong;
   playable: Song[];
   onDownloaded?: (videoId: string) => void;
   extraActions?: Action[];
+  /** On an album page, the track number in place of the cover (like SongRow) */
+  number?: number;
 }) {
   const p = usePlayer();
   const sheets = useSheets();
@@ -469,14 +471,18 @@ export function YtRow({ item, playable, onDownloaded, extraActions = [] }: {
   return (
     <div className={`row ${active ? "active" : ""} ${unplayable ? "dim" : ""}`} onClick={play} role="button">
       {item.rank != null && <div className="row-rank">{item.rank}</div>}
-      <div className="row-cover">
-        <Cover id={song ? song.id : null} src={song ? undefined : item.thumbnail} size={120} rounded="sm" />
-        {active && p.playing && (
-          <div className="row-cover-eq">
-            <Equalizer />
-          </div>
-        )}
-      </div>
+      {number != null ? (
+        <div className="row-num">{active && p.playing ? <Equalizer /> : number}</div>
+      ) : (
+        <div className="row-cover">
+          <Cover id={song ? song.id : null} src={song ? undefined : item.thumbnail} size={120} rounded="sm" />
+          {active && p.playing && (
+            <div className="row-cover-eq">
+              <Equalizer />
+            </div>
+          )}
+        </div>
+      )}
       <div className="row-text">
         <div className="row-title">{item.title}</div>
         <div className="row-sub">
@@ -484,6 +490,7 @@ export function YtRow({ item, playable, onDownloaded, extraActions = [] }: {
           {item.plays ? `, 재생 ${playCount(item.plays)}회` : ""}
         </div>
       </div>
+      {number != null && <div className="row-meta">{formatTime(item.duration)}</div>}
       <div className="row-action" onClick={(e) => e.stopPropagation()}>
         {/* ⊕ adds a song that is not on the server (the row stays dim until it arrives);
             ↓ saves a song that is on the server to this device. */}

@@ -80,6 +80,17 @@ export function refreshAliases(): Promise<boolean> {
   return loading;
 }
 
+/** The other names known for an artist's name (normalized: lower case, no spaces). */
+export function otherNames(name: string): string[] {
+  const want = n(name);
+  const out = new Set<string>();
+  for (const [a, b] of pairs) {
+    if (a === want) out.add(b);
+    if (b === want) out.add(a);
+  }
+  return [...out];
+}
+
 /** The query plus the other names of an artist it names (or starts to name, from 2 letters). */
 function expand(want: string) {
   const out = new Set([want]);

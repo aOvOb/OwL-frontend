@@ -6,6 +6,7 @@ import { removeSongs, saveItems, saveSongs, savedSong, useOffline, useOnline, ty
 import { useSheets, type Action } from "./sheets";
 import {
   IconAddCircle,
+  IconAlbum,
   IconBack,
   IconChart,
   IconDown,
@@ -14,6 +15,7 @@ import {
   IconLibrary,
   IconList,
   IconLyrics,
+  IconMic,
   IconMore,
   IconMusic,
   IconNext,
@@ -600,7 +602,11 @@ export function NowPlaying({ open, onClose }: { open: boolean; onClose: () => vo
   const album = cur?.album || detail?.album || kept?.album;
   const albumId = cur?.albumId || detail?.albumId || kept?.albumId;
   const artistId = cur?.artistId || detail?.artistId || kept?.artistId;
+  // Tapping the artist and album lines opens a small menu (Apple Music style) to go to either page.
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [curId, open]);
   const go = (path: string) => {
+    setMenu(false);
     onClose();
     nav(path);
   };
@@ -663,21 +669,42 @@ export function NowPlaying({ open, onClose }: { open: boolean; onClose: () => vo
         {view !== "lyrics" && (
           <div className="np-info">
             <div className="np-title">{cur?.title ?? "재생 중인 곡 없음"}</div>
-            {artistId ? (
-              <button className="np-artist np-link" onClick={() => go(`/artist/${encodeURIComponent(artistId)}`)}>
-                {cur?.artist}
+            {artistId || albumId ? (
+              <button className="np-link" onClick={() => setMenu(true)} aria-haspopup="menu">
+                <div className="np-artist">{cur?.artist}</div>
+                {album && <div className="np-album">{album}</div>}
               </button>
             ) : (
-              <div className="np-artist">{cur?.artist}</div>
+              <>
+                <div className="np-artist">{cur?.artist}</div>
+                {album && <div className="np-album">{album}</div>}
+              </>
             )}
-            {album &&
-              (albumId ? (
-                <button className="np-album np-link" onClick={() => go(`/album/${encodeURIComponent(albumId)}`)}>
-                  {album}
-                </button>
-              ) : (
-                <div className="np-album">{album}</div>
-              ))}
+            {menu && (
+              <>
+                <div className="np-menu-back" onClick={() => setMenu(false)} />
+                <div className="np-menu" role="menu">
+                  {albumId && (
+                    <button role="menuitem" onClick={() => go(`/album/${encodeURIComponent(albumId)}`)}>
+                      <IconAlbum size={26} />
+                      <span>
+                        <b>앨범으로 이동</b>
+                        <small>{album}</small>
+                      </span>
+                    </button>
+                  )}
+                  {artistId && (
+                    <button role="menuitem" onClick={() => go(`/artist/${encodeURIComponent(artistId)}`)}>
+                      <IconMic size={26} />
+                      <span>
+                        <b>아티스트로 이동</b>
+                        <small>{cur?.artist}</small>
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
         <div className="np-seek">

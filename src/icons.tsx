@@ -155,3 +155,19 @@ export const IconClose = (p: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Svg>
 );
+/** Album: a record sleeve (Apple Music style "Go to Album"). */
+export const IconAlbum = (p: P) => (
+  <Svg {...p}>
+    <rect x="5" y="7" width="14" height="14" rx="2" />
+    <path d="M7.5 4h9" />
+    <circle cx="12" cy="14" r="2.2" />
+  </Svg>
+);
+/** Artist: a microphone. */
+export const IconMic = (p: P) => (
+  <Svg {...p}>
+    <circle cx="15.5" cy="8.5" r="4" />
+    <path d="m12.7 11.3-8 8.2a1.4 1.4 0 0 0 2 2l8.1-8" />
+    <path d="m8.5 15.5 1.5 1.5" />
+  </Svg>
+);

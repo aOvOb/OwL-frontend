@@ -1,6 +1,8 @@
 name: build and deploy
 
 # The music app. A push that only touches the admin app (deploy-admin.yml) does not ship it again.
+# A push to main or a pull request only builds and tests. Deploying is manual: Actions > this workflow >
+# Run workflow on main (a merged pull request does not reach the server by itself).
 on:
   push:
     branches: [main]
@@ -42,7 +44,7 @@ jobs:
         run: npm run build
 
       - name: Deploy (atomic switch)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -62,7 +64,7 @@ jobs:
       # After a successful deploy: tag vX.Y.Z (version from package.json) and publish a GitHub Release
       # with that version's CHANGELOG section. Skipped when the tag already exists (no version bump).
       - name: Tag release
-        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
